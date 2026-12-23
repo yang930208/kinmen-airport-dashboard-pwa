@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0a5c63">
+<meta name="description" content="金門航空站 1999–2026 年旅客人數、起降架次、季節性與疫情前後比較互動儀表板">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="金門航空站">
+<title>金門航空站歷年營運統計 EDA 儀表板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f4; --surface:#ffffff; --surface2:#e3ebee; --ink:#13242f; --muted:#5a6d78;
+  --line:#cfdde2; --teal:#0e7c7b; --teal-dark:#0a5c63; --orange:#c85a1e; --red:#b3372f;
+  --gold:#9a7414; --heat-lo:#dcefe9; --heat-hi:#0a4f5c; --shadow:0 10px 28px rgba(16,42,54,.10);
+  --tip-bg:#13242f; --tip-ink:#f2f7f8;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0c161d;--surface:#14232d;--surface2:#1b2f3b;--ink:#e7f0f3;--muted:#9db2bc;--line:#2a404d;
+  --teal:#2fb3a8;--teal-dark:#7fd6cb;--orange:#e88a4d;--red:#e07a6f;--gold:#d9b45c;
+  --heat-lo:#173a3a;--heat-hi:#2fb3a8;--shadow:0 10px 28px rgba(0,0,0,.35);--tip-bg:#e7f0f3;--tip-ink:#13242f;}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;line-height:1.65;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,select{min-height:40px;font:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 56px}
+.hero{background:linear-gradient(135deg,var(--teal-dark),#123a4d 70%);color:#eef7f6;border-radius:20px;
+  padding:30px 28px 24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+@media(prefers-color-scheme:dark){.hero{background:linear-gradient(135deg,#0d3f45,#102c3c 70%)}}
+.hero::after{content:"";position:absolute;right:-70px;top:-90px;width:300px;height:300px;border:2px dashed rgba(255,255,255,.25);border-radius:50%}
+.hero h1{font-family:"Noto Serif TC",serif;font-size:clamp(1.55rem,4.5vw,2.5rem);line-height:1.3;margin:0 0 10px;max-width:760px}
+.hero p{margin:0;max-width:820px;color:#cfe4e2;font-size:.98rem}
+.hero .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;position:relative;z-index:1}
+.badge{border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:4px 12px;font-size:.85rem;background:rgba(255,255,255,.08)}
+.notice{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:16px 0 0;font-size:.92rem}
+.notice strong{color:var(--orange)}
+.controls{position:sticky;top:0;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:14px 16px;margin:16px 0;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.controls label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:700;color:var(--muted)}
+select{background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-width:118px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.btn{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:700;font-size:.9rem}
+.btn:hover{border-color:var(--teal)}
+.btn.active{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn.primary{background:var(--teal-dark);color:#fff;border-color:var(--teal-dark)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0 0 16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+.kpi .k-label{font-size:.85rem;font-weight:700;color:var(--muted)}
+.kpi .k-value{font-size:clamp(1.35rem,3.4vw,1.9rem);font-weight:900;line-height:1.25;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .k-sub{font-size:.86rem;color:var(--muted)}
+.kpi .k-sub b{color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px 20px 16px;box-shadow:var(--shadow);margin-bottom:16px;min-width:0}
+.grid2 .card{margin-bottom:0}
+.card h2{font-family:"Noto Serif TC",serif;font-size:1.28rem;margin:0 0 4px;line-height:1.4}
+.card h3{font-size:1.02rem;margin:18px 0 6px}
+.card .desc{color:var(--muted);font-size:.92rem;margin:0 0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.86rem;color:var(--muted);margin:6px 0 2px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:22px;height:4px;border-radius:2px;display:inline-block}
+.sw.box{width:14px;height:14px;border-radius:3px}
+svg.chart{width:100%;height:auto;display:block}
+svg text{font-family:"Noto Sans TC",sans-serif;fill:var(--muted)}
+.axis{stroke:var(--line)} .gridline{stroke:var(--line);stroke-dasharray:3 4;opacity:.7}
+.pt{cursor:pointer} .pt:hover{stroke:var(--ink);stroke-width:2}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:10px}
+.toggle button{border:0;background:var(--surface2);color:var(--ink);padding:7px 16px;cursor:pointer;font-weight:700;font-size:.9rem}
+.toggle button.active{background:var(--teal);color:#fff}
+.heat{display:grid;gap:3px}
+.heat .hcell{border-radius:5px;min-height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:.68rem;line-height:1.25;padding:2px 1px;cursor:pointer;font-variant-numeric:tabular-nums;text-align:center}
+.heat .hcell:hover{outline:2px solid var(--ink);outline-offset:-2px}
+.heat .hhead{font-size:.78rem;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:center;min-height:26px}
+.heat .hyear{font-size:.8rem;font-weight:900;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-variant-numeric:tabular-nums}
+.heat .missing{background:repeating-linear-gradient(45deg,var(--surface2) 0 6px,var(--surface) 6px 12px);
+  color:var(--red);font-weight:900;border:1px dashed var(--red)}
+.heat-scale{display:flex;align-items:center;gap:10px;font-size:.84rem;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+.heat-grad{flex:1;min-width:120px;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--heat-lo),var(--heat-hi))}
+table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--muted);font-size:.84rem}
+th:first-child,td:first-child{text-align:left;font-weight:900}
+tr.partial td{background:var(--surface2)}
+.pos{color:var(--teal);font-weight:700}.neg{color:var(--red);font-weight:700}
+.tag{display:inline-block;font-size:.74rem;font-weight:900;border:1px solid var(--orange);color:var(--orange);
+  border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:middle}
+ul.concl{margin:8px 0;padding-left:1.25em}
+ul.concl li{margin-bottom:10px}
+.src{word-break:break-all;font-size:.9rem}
+.src li{margin-bottom:12px}
+a{color:var(--teal-dark);font-weight:700}
+.foot-note{font-size:.86rem;color:var(--muted)}
+#tooltip{position:fixed;z-index:60;pointer-events:none;background:var(--tip-bg);color:var(--tip-ink);
+  border-radius:10px;padding:8px 12px;font-size:.86rem;line-height:1.5;box-shadow:var(--shadow);
+  opacity:0;transition:opacity .12s;max-width:min(320px,86vw);font-variant-numeric:tabular-nums}
+#tooltip.show{opacity:1}
+.period-bars{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.pbar{display:grid;grid-template-columns:150px 1fr 118px;gap:10px;align-items:center;font-size:.9rem}
+.pbar .track{background:var(--surface2);border-radius:8px;height:26px;position:relative;overflow:hidden}
+.pbar .fill{height:100%;border-radius:8px;background:var(--teal)}
+.pbar .fill.red{background:var(--red)} .pbar .fill.gold{background:var(--gold)} .pbar .fill.orange{background:var(--orange)}
+.pbar .val{text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
+@media(max-width:820px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+  .presets{margin-left:0}
+  .hero{padding:24px 20px 20px}
+  .card{padding:16px 14px 12px}
+  .heat .hcell{font-size:.56rem;min-height:30px}
+  .heat .hcell .hv{display:none}
+  .heat .hyear{font-size:.68rem;padding-right:3px}
+  .heat .hhead{font-size:.68rem}
+  .pbar{grid-template-columns:104px 1fr 92px;font-size:.82rem}
+  table{table-layout:fixed}
+  th,td{padding:7px 3px;font-size:.8rem;white-space:normal;overflow-wrap:anywhere}
+  th:first-child,td:first-child{width:24%}
+  .tag{display:block;margin:3px 0 0;padding:1px 5px;font-size:.68rem;line-height:1.4}
+}
+@media(max-width:460px){.kpis{grid-template-columns:1fr 1fr}.kpi{padding:13px 14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>金門航空站歷年營運統計 EDA</h1>
+  <p>民國 88–115 年（1999–2026 年）旅客人數與航班起降架次的探索式資料分析：歷年趨勢、每月季節性、疫情前後比較，以及架次與旅客人數的關聯。2026 年僅統計至 10 月，11、12 月未公布，一律以缺失值處理，不計為零。</p>
+  <div class="badges">
+    <span class="badge">334 個有值月份</span>
+    <span class="badge">2 個缺失月份（2026 年 11、12 月）</span>
+    <span class="badge">每月加總與官方小計差異 0</span>
+    <span class="badge">完整年度峰值：2019 年 2,543,492 人次</span>
+  </div>
+</header>
+
+<div class="notice"><strong>資料來源說明：</strong>使用者訊息未附檔案，工作區亦未找到附件，因此本儀表板改採金門航空站官方三表（歷年旅客數、歷年起降數、歷年營運量總表）作為原始資料，完整連結見頁尾「原始資料來源」。官方表中 2026 年 11、12 月顯示為 0，屬尚未公布，已轉為缺失值「— 未公布」，不計入平均、季節性、相關係數與圖表零點。</div>
+
+<div class="controls" aria-label="年份篩選">
+  <label>起始年<select id="startYear" aria-label="起始年"></select></label>
+  <label>結束年<select id="endYear" aria-label="結束年"></select></label>
+  <div class="presets" role="group" aria-label="快速範圍">
+    <button class="btn preset active" data-range="1999-2026">全部 1999–2026</button>
+    <button class="btn preset" data-range="2015-2025">疫情前後 2015–2025</button>
+    <button class="btn preset" data-range="2010-2019">2010–2019</button>
+    <button class="btn preset" data-range="2020-2026">2020–2026</button>
+    <button class="btn primary" id="dlCsv">下載篩選後月資料 CSV</button>
+  </div>
+</div>
+
+<section class="kpis" id="kpis" aria-label="統計指標"></section>
+
+<section class="card">
+  <h2>歷年旅客人數與起降架次（雙軸折線圖）</h2>
+  <p class="desc">左軸為旅客人數（人次），右軸為起降架次（架次）。2026 年為 1–10 月未完整年度，以空心點與虛線標示，不可與完整年度直接排名。將滑鼠停留或點按資料點可看數值。</p>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--teal)"></i>旅客人數（人次）</span>
+    <span><i class="sw" style="background:var(--orange)"></i>起降架次（架次）</span>
+    <span>○ 虛線＝2026 年 1–10 月（未完整年度）</span>
+  </div>
+  <div id="lineChart"></div>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>年度旅客長條圖／年增率</h2>
+    <p class="desc">可切換檢視年度旅客人數或年增率。年增率以完整年度計算，2026 年未完整年度不計算年增率；篩選起點年的年增率仍與前一年比較。</p>
+    <div class="toggle" role="group" aria-label="長條圖模式">
+      <button id="barPass" class="active">年度旅客</button>
+      <button id="barYoy">年增率</button>
+    </div>
+    <div id="barChart"></div>
+  </section>
+
+  <section class="card">
+    <h2>起降架次與旅客人數關聯（散點圖）</h2>
+    <p class="desc">每一點為一個完整年度（2026 年未完整年度不納入），虛線為篩選期間的線性趨勢線。相關不代表因果：長期共同成長趨勢會推高相關係數。</p>
+    <div class="legend">
+      <span><i class="sw box" style="background:var(--teal)"></i>一般年度</span>
+      <span><i class="sw box" style="background:var(--red)"></i>2020–2022 疫情期間</span>
+      <span><i class="sw box" style="background:var(--gold)"></i>2023–2025 疫情後</span>
+    </div>
+    <div id="scatterChart"></div>
+    <p class="foot-note" id="scatterNote"></p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>年 × 月旅客人數熱力圖</h2>
+  <p class="desc">顏色越深代表該月旅客人數越多（單位：人次）。2026 年 11、12 月為「— 未公布」缺失格，以斜紋與紅框標示，不是零。點按任一格可看該月旅客與起降數值。</p>
+  <div id="heatmap"></div>
+  <div class="heat-scale"><span id="heatMin"></span><div class="heat-grad"></div><span id="heatMax"></span><span>缺失格：— 未公布</span></div>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>每月季節性趨勢（月均指數）</h2>
+    <p class="desc">指數 100＝該期月均旅客人數。疫情期間（2020–2022）月資料嚴重扭曲全期平均，故分「疫情前 2015–2019」與「疫情後 2023–2025」兩期呈現；此圖為固定分期比較，不隨年份篩選變動。</p>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--teal)"></i>2015–2019（疫情前）</span>
+      <span><i class="sw" style="background:var(--orange)"></i>2023–2025（疫情後）</span>
+    </div>
+    <div id="seasonChart"></div>
+    <p class="foot-note">疫情前 7 月指數 117.3 最高、10 月 111.9 次之，3 月 86.8 與 1 月 87.5 最低；疫情後則以 10 月 116.6 最高、3 月 83.2 最低，旺季重心由暑假部分移向 10 月。</p>
+  </section>
+
+  <section class="card">
+    <h2>疫情前後比較</h2>
+    <p class="desc">以完整年度年均旅客人數比較（單位：人次／年）。2026 年僅 1–10 月，另以同期比較呈現，不與完整年度並列排名。</p>
+    <div class="period-bars" id="periodBars"></div>
+    <p class="foot-note" id="periodNote"></p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>年度統計表（隨年份篩選連動）</h2>
+  <p class="desc">旅客與起降為官方月資料加總，已與官方小計核對一致（差異 0）。2026 年為 1–10 月合計，年增率不計算。</p>
+  <div id="annualTable"></div>
+</section>
+
+<section class="card">
+  <h2>分析結論</h2>
+  <ul class="concl">
+    <li><b>長期成長、2019 年見頂：</b>完整年度旅客由 1999 年 1,054,875 人次成長至 2019 年峰值 2,543,492 人次（起降 35,010 架次亦為峰值），1999–2019 年複合年成長率約 4.5%。</li>
+    <li><b>疫情衝擊深且集中：</b>2020 年降至 1,653,658 人次（年減 35.0%，為歷年最大跌幅），2021 年再降至 1,102,050 人次，較 2019 年低 56.7%；單月最低為 2021 年 6 月僅 9,895 人次，遠低於歷年單月最高 2019 年 7 月的 249,752 人次。</li>
+    <li><b>復甦未回疫情前水準：</b>2022 年反彈 42.0% 至 1,564,362 人次（歷年最大漲幅），2023–2025 年分別為 2,064,469、2,080,778、2,149,727 人次；2025 年仍較 2019 年低 15.5%，2023–2025 年均 2,098,325 人次，較疫情前 2015–2019 年均 2,367,164 人次低 11.4%。</li>
+    <li><b>2026 年同期動能轉強：</b>2026 年 1–10 月旅客 2,018,285 人次，較 2025 年同期高 13.5%，但仍較 2019 年同期低 6.1%；因年度未完整，不可與完整年度直接排名或計算年增率。</li>
+    <li><b>季節性明確、旺季重心移轉：</b>疫情前（2015–2019）7 月最旺（指數 117.3）、10 月次之（111.9），3 月（86.8）與 1 月（87.5）最淡；疫情後（2023–2025）10 月升至最高（116.6），3 月仍最低（83.2）。</li>
+    <li><b>架次與旅客長期高度相關、短期較弱：</b>1999–2025 年度 Pearson r＝0.946，334 個月資料 r＝0.892，但 2015–2019 月資料僅 r＝0.488，顯示長期共同趨勢推高相關，短期月變動的關聯明顯較弱，不可據此宣稱因果。</li>
+    <li><b>每架次旅客疫情後提高：</b>2015–2019 合併每架次 72.8 人，2023–2025 合併提高至 80.5 人；2023 年 86.8 人為完整年度最高，反映疫情後以較少架次載運相對較多旅客。</li>
+  </ul>
+  <h3>方法與限制</h3>
+  <ul class="concl">
+    <li>資料範圍為民國 88–115 年（1999–2026 年）官方月統計，共 334 個有值月份；2026 年 11、12 月官方表顯示 0，判定為未公布並轉為缺失值，排除於所有平均、季節性、相關與圖表計算。</li>
+    <li>每月加總已逐年與官方小計核對，旅客與起降差異均為 0；所有數字以整數千分位呈現，百分比取一位小數。</li>
+    <li>季節性指數以各期「同月平均 ÷ 該期月均 × 100」計算；疫情期間月份扭曲嚴重，故不以全期平均呈現季節性。</li>
+    <li>相關係數為 Pearson r，僅描述線性關聯強度；架次與旅客互為影響且同受景氣、航線與政策等共同因素驅動，不作因果推論。</li>
+    <li>本儀表板為官方公開統計的整理與探索分析，未納入航線別、國內／國際別或載客率等官方三表未提供的欄位，不作推估或補值。</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>原始資料來源</h2>
+  <p class="desc">金門航空站（交通部民用航空局金門航空站）官方統計三表，擷取與核對於 2026 年 12 月 23 日：</p>
+  <ol class="src">
+    <li>歷年旅客數：<a href="https://www.kma.gov.tw/BulletinBoard/StatPassenger.aspx?1=1&amp;MenuID=423" target="_blank" rel="noopener">https://www.kma.gov.tw/BulletinBoard/StatPassenger.aspx?1=1&amp;MenuID=423</a></li>
+    <li>歷年起降數（最後更新 2026/11/26）：<a href="https://www.kma.gov.tw/BulletinBoard/StatFlight.aspx?1=1&amp;MenuID=424&amp;Print=1" target="_blank" rel="noopener">https://www.kma.gov.tw/BulletinBoard/StatFlight.aspx?1=1&amp;MenuID=424&amp;Print=1</a></li>
+    <li>歷年營運量總表（統計至民國 115 年 10 月）：<a href="https://www.kma.gov.tw/BulletinBoard/StatTotal.aspx?1=1&amp;MenuID=425" target="_blank" rel="noopener">https://www.kma.gov.tw/BulletinBoard/StatTotal.aspx?1=1&amp;MenuID=425</a></li>
+  </ol>
+  <p class="foot-note">使用者訊息未附檔案、工作區亦未找到附件，故以以上官方三表為原始資料來源；如需改用自備檔案重新分析，請提供檔案後再行更新。</p>
+</section>
+
+</div>
+<div id="tooltip" role="status"></div>
+
+<script>
+"use strict";
+var DATA = {"passengers":{"1999":[76720,102580,72829,96545,92222,98138,113791,97282,78958,67754,80886,77170],"2000":[64905,101004,71426,84881,79017,83620,111112,84737,90546,89626,89990,90955],"2001":[99980,89977,89057,113526,116206,121574,132468,140625,84150,124379,112307,112524],"2002":[96655,125476,119038,140404,138086,117715,141082,120087,103619,115705,103548,85445],"2003":[82394,102609,97875,59617,28194,61485,158923,129122,121212,126638,106582,97326],"2004":[123315,83781,100122,116450,120687,116297,152305,137662,110257,127034,119550,110725],"2005":[99731,133168,104349,118910,128559,123341,158789,127502,117559,124803,105101,106177],"2006":[112360,116353,107174,114831,109898,111446,142578,130281,114758,141202,119410,114862],"2007":[99889,145880,97919,127229,116113,121746,153162,120673,121539,124026,121382,116677],"2008":[109579,139839,115177,119740,126695,128309,172611,168902,159114,182362,164846,139208],"2009":[166097,138479,150701,187558,177891,152667,202800,182417,136497,167506,164387,159694],"2010":[150156,163997,161726,197877,203943,179526,206090,184072,148493,170598,176354,151791],"2011":[137456,163982,149494,200343,193060,191523,233489,191550,194037,219654,203861,163919],"2012":[198140,154931,176908,210604,210730,191777,237700,195739,175977,203357,181995,162796],"2013":[147223,183523,162930,183150,183623,188584,219084,199618,190689,197476,178847,157860],"2014":[160769,174670,169145,190756,205361,214153,240653,204275,182236,205633,180216,175844],"2015":[162550,181413,152053,170719,176009,185014,207449,191219,173236,214994,190478,180841],"2016":[169415,200313,169235,197806,203888,211427,236545,205059,177399,205970,184572,178081],"2017":[191194,179517,171761,191182,207973,200548,221945,219853,166573,221671,186079,178517],"2018":[161058,198146,172408,208135,202557,212384,240864,229082,195375,218961,199599,191259],"2019":[179129,212180,190672,208039,218179,231112,249752,209410,207681,242256,216683,178399],"2020":[187986,75622,57421,54193,67797,118661,184714,212941,183520,224146,152986,133671],"2021":[117933,137575,124263,150486,92338,9895,19065,43411,62367,92194,122187,130336],"2022":[115013,111609,100885,125042,71602,96480,151284,177221,150470,171072,158178,135506],"2023":[147856,125609,129103,178095,173971,185397,199159,198999,169206,213648,184796,158630],"2024":[162648,179201,151616,163212,178652,182104,186694,183303,174453,183197,173301,162397],"2025":[168029,154199,155762,170575,184917,190414,185729,188502,164818,214635,186715,185432],"2026":[169205,196344,189747,195973,202625,208824,215898,211940,206968,220761,null,null]},"flights":{"1999":[1114,1226,1024,1138,1004,1212,1200,1148,1108,1096,1152,1138],"2000":[1112,1153,1127,1000,1054,992,1080,1046,1110,1136,1210,1338],"2001":[1451,1200,1274,1368,1566,1724,1734,1764,1448,1724,1660,1698],"2002":[1582,1704,1588,1762,1922,1816,1956,1866,1671,1829,1632,1525],"2003":[1642,1602,1736,1208,775,820,1832,1780,1766,1859,1694,1734],"2004":[1990,1539,1763,1628,1814,1865,1937,1954,1874,1874,1896,1822],"2005":[1984,2004,1976,1807,1971,1998,2052,1964,1934,1950,1903,2005],"2006":[2023,1805,1910,1744,1830,1792,1843,1936,1934,2110,1958,2013],"2007":[1947,2112,1865,1856,1933,1948,2062,1843,2012,2049,2049,2001],"2008":[1855,2017,1952,1784,1844,1778,1996,2303,2127,2481,2508,2503],"2009":[2679,2002,2223,2444,2575,2366,2495,2354,2343,2293,2144,2262],"2010":[2285,2052,2202,2264,2396,2284,2430,2346,2038,2239,2216,2260],"2011":[2274,2162,2188,2286,2509,2487,2608,2488,2558,2617,2467,2436],"2012":[2752,2119,2358,2294,2392,2123,2386,2197,2242,2261,2174,2132],"2013":[2172,2201,2176,2221,2392,2362,2628,2705,2744,2823,2704,2773],"2014":[2871,2630,2733,2648,2616,2661,2782,2546,2517,2915,2750,2836],"2015":[2796,2508,2455,2377,2552,2551,2850,2744,2581,2942,2807,2826],"2016":[2794,2805,2708,2681,2817,2846,2860,2940,2415,2931,2748,2449],"2017":[2670,2361,2547,2310,2620,2360,2386,2584,2224,2490,2442,2704],"2018":[2714,2606,2630,2732,2768,2683,2735,2778,2682,2785,2818,2943],"2019":[2940,2834,2828,2806,2862,2912,3051,2907,2902,3182,3063,2723],"2020":[2686,1640,1258,1362,1208,1422,2564,2496,2150,2318,2028,2004],"2021":[2051,2011,1838,2256,1528,214,316,645,768,1018,1282,1409],"2022":[1600,1642,1620,1903,1458,1412,1942,2100,1977,1895,1800,1743],"2023":[1894,1594,1768,2058,2048,2062,2110,2124,1884,2114,2046,2078],"2024":[2122,2184,2000,2032,2228,2272,2264,2351,2289,2293,2206,2340],"2025":[2450,2128,2212,2254,2380,2314,2212,2336,2248,2556,2343,2449],"2026":[2590,2592,2482,2445,2528,2526,2507,2583,2666,2832,null,null]}};
+var YEARS = Object.keys(DATA.passengers).map(Number).sort(function(a,b){return a-b;});
+var state = {start:1999, end:2026, barMode:"pass"};
+var fmt = function(n){return n==null?"— 未公布":Math.round(n).toLocaleString("zh-TW");};
+var fmt1 = function(n){return n==null?"—":n.toLocaleString("zh-TW",{minimumFractionDigits:1,maximumFractionDigits:1});};
+var pct = function(n){return (n>0?"+":"")+n.toFixed(1)+"%";};
+function sumArr(a){return a.reduce(function(s,v){return v==null?s:s+v;},0);}
+function countArr(a){return a.filter(function(v){return v!=null;}).length;}
+function annual(y){return {year:y, pass:sumArr(DATA.passengers[y]), flights:sumArr(DATA.flights[y]),
+  months:countArr(DATA.passengers[y]), partial:countArr(DATA.passengers[y])<12};}
+function yoy(y){
+  if(y===2026 || !DATA.passengers[y-1]) return null;
+  return (annual(y).pass/annual(y-1).pass-1)*100;
+}
+function pearson(pairs){
+  if(pairs.length<3) return null;
+  var mx=pairs.reduce(function(s,p){return s+p[0];},0)/pairs.length;
+  var my=pairs.reduce(function(s,p){return s+p[1];},0)/pairs.length;
+  var num=0,dx=0,dy=0;
+  pairs.forEach(function(p){num+=(p[0]-mx)*(p[1]-my);dx+=(p[0]-mx)*(p[0]-mx);dy+=(p[1]-my)*(p[1]-my);});
+  return (dx&&dy)?num/Math.sqrt(dx*dy):null;
+}
+function filteredYears(){return YEARS.filter(function(y){return y>=state.start&&y<=state.end;});}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+/* tooltip */
+var tip=document.getElementById("tooltip");
+function bindTips(root){
+  root.querySelectorAll("[data-tip]").forEach(function(el){
+    function show(e){
+      tip.innerHTML=el.getAttribute("data-tip");
+      tip.classList.add("show");
+      var x=(e.clientX||0)+14, y=(e.clientY||0)+14;
+      var r=tip.getBoundingClientRect();
+      if(x+r.width>window.innerWidth-8) x=window.innerWidth-r.width-8;
+      if(y+r.height>window.innerHeight-8) y=(e.clientY||0)-r.height-12;
+      tip.style.left=Math.max(8,x)+"px"; tip.style.top=Math.max(8,y)+"px";
+    }
+    el.addEventListener("pointermove",show);
+    el.addEventListener("pointerdown",show);
+    el.addEventListener("pointerleave",function(){tip.classList.remove("show");});
+  });
+}
+
+/* KPI */
+function renderKpis(){
+  var ys=filteredYears(), rows=ys.map(annual);
+  var complete=rows.filter(function(r){return !r.partial;});
+  var totP=rows.reduce(function(s,r){return s+r.pass;},0);
+  var totF=rows.reduce(function(s,r){return s+r.flights;},0);
+  var meanComplete=complete.length?complete.reduce(function(s,r){return s+r.pass;},0)/complete.length:null;
+  var peak=complete.length?complete.reduce(function(a,b){return b.pass>a.pass?b:a;}):null;
+  var months=rows.reduce(function(s,r){return s+r.months;},0);
+  var missing=ys.length*12-months;
+  var r=pearson(complete.map(function(x){return [x.flights,x.pass];}));
+  var hasPartial=rows.some(function(x){return x.partial;});
+  var cards=[
+    ["篩選期間旅客總計",fmt(totP)+" 人次",state.start+"–"+state.end+" 年"+(hasPartial?"（含 2026 年 1–10 月）":"")],
+    ["完整年度年均旅客",meanComplete==null?"—":fmt(meanComplete)+" 人次","共 "+complete.length+" 個完整年度，2026 年不納入"],
+    ["期間最高完整年度",peak?peak.year+" 年":"—",peak?"<b>"+fmt(peak.pass)+"</b> 人次／起降 "+fmt(peak.flights)+" 架次":"無完整年度"],
+    ["篩選期間起降總計",fmt(totF)+" 架次","每架次旅客 <b>"+fmt1(totF?totP/totF:null)+"</b> 人（合併計算）"],
+    ["月份完整性",fmt(months)+" 個有值月份","缺失 <b>"+missing+"</b> 個月"+(missing?"（2026 年 11、12 月未公布）":"")],
+    ["架次–旅客相關（年度）",r==null?"—":"r = "+r.toFixed(3),"篩選期間完整年度 Pearson 相關係數"]
+  ];
+  document.getElementById("kpis").innerHTML=cards.map(function(c){
+    return '<div class="kpi"><div class="k-label">'+c[0]+'</div><div class="k-value">'+c[1]+'</div><div class="k-sub">'+c[2]+'</div></div>';
+  }).join("");
+}
+
+/* generic svg scales */
+function ticks(max,n){var t=[];for(var i=0;i<=n;i++)t.push(max*i/n);return t;}
+function niceMax(v){var p=Math.pow(10,Math.floor(Math.log10(v)));var m=v/p;
+  return (m<=1?1:m<=1.5?1.5:m<=2?2:m<=2.5?2.5:m<=3?3:m<=4?4:m<=5?5:m<=6?6:m<=8?8:10)*p;}
+
+/* line chart */
+function renderLine(){
+  var ys=filteredYears(), rows=ys.map(annual);
+  var W=1080,H=400,L=74,R=74,T=26,B=44,iw=W-L-R,ih=H-T-B;
+  var maxP=niceMax(Math.max.apply(null,rows.map(function(r){return r.pass;}))*1.05);
+  var maxF=niceMax(Math.max.apply(null,rows.map(function(r){return r.flights;}))*1.05);
+  var x=function(i){return L+(ys.length===1?iw/2:iw*i/(ys.length-1));};
+  var yP=function(v){return T+ih-ih*v/maxP;}, yF=function(v){return T+ih-ih*v/maxF;};
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="歷年旅客人數與起降架次雙軸折線圖">';
+  ticks(maxP,5).forEach(function(v){
+    s+='<line class="gridline" x1="'+L+'" x2="'+(W-R)+'" y1="'+yP(v)+'" y2="'+yP(v)+'"/>';
+    s+='<text x="'+(L-8)+'" y="'+(yP(v)+4)+'" text-anchor="end" font-size="13">'+fmt(v/10000)+'萬</text>';
+    var fv=maxF*v/maxP;
+    s+='<text x="'+(W-R+8)+'" y="'+(yP(v)+4)+'" font-size="13">'+fmt(fv)+'</text>';
+  });
+  s+='<text x="'+L+'" y="16" font-size="13">旅客（人次）</text><text x="'+(W-R)+'" y="16" text-anchor="end" font-size="13">起降（架次）</text>';
+  var step=Math.ceil(ys.length/14);
+  ys.forEach(function(y,i){ if(i%step===0||i===ys.length-1)
+    s+='<text x="'+x(i)+'" y="'+(H-14)+'" text-anchor="middle" font-size="13">'+y+'</text>';});
+  function path(key,yf,onlyComplete){
+    var d="",started=false;
+    rows.forEach(function(r,i){
+      if(onlyComplete&&r.partial){started=false;return;}
+      d+=(started?"L":"M")+x(i).toFixed(1)+" "+yf(r[key]).toFixed(1)+" ";started=true;
+    });return d;
+  }
+  s+='<path d="'+path("pass",yP,true)+'" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linejoin="round"/>';
+  s+='<path d="'+path("flights",yF,true)+'" fill="none" stroke="var(--orange)" stroke-width="3" stroke-linejoin="round"/>';
+  var pi=rows.findIndex(function(r){return r.partial;});
+  if(pi>0){
+    s+='<line x1="'+x(pi-1)+'" y1="'+yP(rows[pi-1].pass)+'" x2="'+x(pi)+'" y2="'+yP(rows[pi].pass)+'" stroke="var(--teal)" stroke-width="3" stroke-dasharray="6 5"/>';
+    s+='<line x1="'+x(pi-1)+'" y1="'+yF(rows[pi-1].flights)+'" x2="'+x(pi)+'" y2="'+yF(rows[pi].flights)+'" stroke="var(--orange)" stroke-width="3" stroke-dasharray="6 5"/>';
+    s+='<text x="'+x(pi)+'" y="'+(yP(rows[pi].pass)-16)+'" text-anchor="end" font-size="13" font-weight="700">2026 1–10月</text>';
+  }
+  rows.forEach(function(r,i){
+    var tipTxt="<b>"+r.year+" 年"+(r.partial?"（1–10 月，未完整年度）":"")+"</b><br>旅客 "+fmt(r.pass)+" 人次<br>起降 "+fmt(r.flights)+" 架次<br>每架次 "+fmt1(r.pass/r.flights)+" 人";
+    s+='<circle class="pt" cx="'+x(i)+'" cy="'+yP(r.pass)+'" r="6" fill="'+(r.partial?"var(--surface)":"var(--teal)")+'" stroke="var(--teal)" stroke-width="2.5" data-tip="'+esc(tipTxt)+'"/>';
+    s+='<circle class="pt" cx="'+x(i)+'" cy="'+yF(r.flights)+'" r="6" fill="'+(r.partial?"var(--surface)":"var(--orange)")+'" stroke="var(--orange)" stroke-width="2.5" data-tip="'+esc(tipTxt)+'"/>';
+  });
+  s+='</svg>';
+  var el=document.getElementById("lineChart");el.innerHTML=s;bindTips(el);
+}
+
+/* bar chart */
+function renderBar(){
+  var ys=filteredYears(), rows=ys.map(annual);
+  var W=560,H=400,L=58,R=14,T=30,B=46,iw=W-L-R,ih=H-T-B;
+  var bw=iw/ys.length;
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="年度旅客長條圖">';
+  s+='<defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="var(--surface2)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--orange)" stroke-width="2.5"/></pattern></defs>';
+  if(state.barMode==="pass"){
+    var max=niceMax(Math.max.apply(null,rows.map(function(r){return r.pass;}))*1.08);
+    ticks(max,5).forEach(function(v){var yy=T+ih-ih*v/max;
+      s+='<line class="gridline" x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'"/><text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="12">'+fmt(v/10000)+'萬</text>';});
+    s+='<text x="'+L+'" y="16" font-size="12">旅客（人次）</text>';
+    rows.forEach(function(r,i){
+      var h=ih*r.pass/max, xx=L+bw*i+bw*0.14, yy=T+ih-h;
+      var fill=r.partial?"url(#hatch)":(r.year>=2020&&r.year<=2022?"var(--red)":"var(--teal)");
+      s+='<rect class="pt" x="'+xx+'" y="'+yy+'" width="'+(bw*0.72)+'" height="'+h+'" rx="3" fill="'+fill+'" data-tip="'+esc("<b>"+r.year+" 年"+(r.partial?"（1–10 月，未完整年度）":"")+"</b><br>旅客 "+fmt(r.pass)+" 人次")+'"/>';
+    });
+  }else{
+    var vals=ys.map(yoy).filter(function(v){return v!=null;});
+    var mx=niceMax(Math.max(10,Math.max.apply(null,vals.map(Math.abs)))*1.15);
+    var y0=T+ih/2, sc=(ih/2)/mx;
+    [-mx,-mx/2,0,mx/2,mx].forEach(function(v){var yy=y0-v*sc;
+      s+='<line class="'+(v===0?"axis":"gridline")+'" x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'"/><text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="12">'+v.toFixed(0)+'%</text>';});
+    s+='<text x="'+L+'" y="16" font-size="12">年增率（%）</text>';
+    ys.forEach(function(y,i){
+      var v=yoy(y), xx=L+bw*i+bw*0.14;
+      if(v==null){
+        s+='<text x="'+(xx+bw*0.36)+'" y="'+(y0-8)+'" text-anchor="middle" font-size="12">—</text>';
+      }else{
+        var h=Math.abs(v)*sc, yy=v>=0?y0-h:y0;
+        s+='<rect class="pt" x="'+xx+'" y="'+yy+'" width="'+(bw*0.72)+'" height="'+Math.max(h,2)+'" rx="3" fill="'+(v>=0?"var(--teal)":"var(--red)")+'" data-tip="'+esc("<b>"+y+" 年</b><br>旅客年增率 "+pct(v)+"<br>旅客 "+fmt(annual(y).pass)+" 人次")+'"/>';
+      }
+    });
+  }
+  var step=Math.ceil(ys.length/9);
+  ys.forEach(function(y,i){if(i%step===0||i===ys.length-1)
+    s+='<text x="'+(L+bw*i+bw/2)+'" y="'+(H-16)+'" text-anchor="middle" font-size="12" transform="rotate(-38 '+(L+bw*i+bw/2)+' '+(H-16)+')">'+y+'</text>';});
+  s+='</svg>';
+  if(state.barMode==="pass"&&ys.indexOf(2026)>=0)
+    s+='<p class="foot-note">斜紋長條＝2026 年 1–10 月未完整年度；紅色＝2020–2022 疫情期間。</p>';
+  if(state.barMode==="yoy")
+    s+='<p class="foot-note">「—」表示無前一年資料或未完整年度（2026 年），不計算年增率。</p>';
+  var el=document.getElementById("barChart");el.innerHTML=s;bindTips(el);
+}
+
+/* scatter */
+function renderScatter(){
+  var rows=filteredYears().map(annual).filter(function(r){return !r.partial;});
+  var el=document.getElementById("scatterChart"), note=document.getElementById("scatterNote");
+  if(rows.length<3){el.innerHTML='<p class="desc">篩選期間完整年度不足 3 年，無法呈現散點圖與相關係數。</p>';note.textContent="";return;}
+  var W=560,H=400,L=66,R=18,T=26,B=52,iw=W-L-R,ih=H-T-B;
+  var minF=Math.min.apply(null,rows.map(function(r){return r.flights;}));
+  var maxF=Math.max.apply(null,rows.map(function(r){return r.flights;}));
+  var minP=Math.min.apply(null,rows.map(function(r){return r.pass;}));
+  var maxP=Math.max.apply(null,rows.map(function(r){return r.pass;}));
+  var padF=(maxF-minF)*0.08||1000, padP=(maxP-minP)*0.08||100000;
+  minF-=padF;maxF+=padF;minP=Math.max(0,minP-padP);maxP+=padP;
+  var x=function(v){return L+iw*(v-minF)/(maxF-minF);};
+  var y=function(v){return T+ih-ih*(v-minP)/(maxP-minP);};
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="起降架次與旅客人數散點圖">';
+  for(var i=0;i<=4;i++){
+    var pv=minP+(maxP-minP)*i/4, fv=minF+(maxF-minF)*i/4;
+    s+='<line class="gridline" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(pv)+'" y2="'+y(pv)+'"/>';
+    s+='<text x="'+(L-6)+'" y="'+(y(pv)+4)+'" text-anchor="end" font-size="12">'+fmt(pv/10000)+'萬</text>';
+    s+='<text x="'+x(fv)+'" y="'+(H-30)+'" text-anchor="middle" font-size="12">'+fmt(fv)+'</text>';
+  }
+  s+='<text x="'+L+'" y="16" font-size="12">旅客（人次）</text>';
+  s+='<text x="'+(L+iw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="12">起降架次（架次／年）</text>';
+  /* regression */
+  var n=rows.length, mx=rows.reduce(function(a,r){return a+r.flights;},0)/n,
+      my=rows.reduce(function(a,r){return a+r.pass;},0)/n, num=0,den=0;
+  rows.forEach(function(r){num+=(r.flights-mx)*(r.pass-my);den+=(r.flights-mx)*(r.flights-mx);});
+  var slope=den?num/den:0, inter=my-slope*mx;
+  s+='<line x1="'+x(minF)+'" y1="'+y(inter+slope*minF)+'" x2="'+x(maxF)+'" y2="'+y(inter+slope*maxF)+'" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/>';
+  rows.forEach(function(r){
+    var c=(r.year>=2020&&r.year<=2022)?"var(--red)":(r.year>=2023?"var(--gold)":"var(--teal)");
+    s+='<circle class="pt" cx="'+x(r.flights)+'" cy="'+y(r.pass)+'" r="7" fill="'+c+'" fill-opacity="0.85" data-tip="'+esc("<b>"+r.year+" 年</b><br>起降 "+fmt(r.flights)+" 架次<br>旅客 "+fmt(r.pass)+" 人次<br>每架次 "+fmt1(r.pass/r.flights)+" 人")+'"/>';
+    if([2019,2021,2023,2025].indexOf(r.year)>=0)
+      s+='<text x="'+(x(r.flights)+10)+'" y="'+(y(r.pass)+4)+'" font-size="12" font-weight="700">'+r.year+'</text>';
+  });
+  s+='</svg>';
+  el.innerHTML=s;bindTips(el);
+  var r=pearson(rows.map(function(x2){return [x2.flights,x2.pass];}));
+  note.innerHTML="篩選期間（"+rows[0].year+"–"+rows[rows.length-1].year+"，"+rows.length+" 個完整年度）Pearson r = <b>"+(r==null?"—":r.toFixed(3))+"</b>。全期對照：1999–2025 年度 r＝0.946、334 個月 r＝0.892、2015–2019 月資料 r＝0.488——長期共同趨勢推高相關，短期月變動關聯較弱，不可宣稱因果。";
+}
+
+/* heatmap */
+function heatColor(t){
+  function hex(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+  var dark=window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var lo=hex(dark?"#173a3a":"#dcefe9"), hi=hex(dark?"#2fb3a8":"#0a4f5c");
+  var c=lo.map(function(v,i){return Math.round(v+(hi[i]-v)*t);});
+  return {bg:"rgb("+c.join(",")+")", fg:t>0.55?(dark?"#0c161d":"#ffffff"):"var(--ink)"};
+}
+function renderHeat(){
+  var ys=filteredYears();
+  var vals=[];
+  ys.forEach(function(y){DATA.passengers[y].forEach(function(v){if(v!=null)vals.push(v);});});
+  var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+  var s='<div class="heat" style="grid-template-columns:52px repeat(12,minmax(0,1fr))">';
+  s+='<div class="hhead">年＼月</div>';
+  for(var m=1;m<=12;m++) s+='<div class="hhead">'+m+'月</div>';
+  ys.slice().reverse().forEach(function(y){
+    s+='<div class="hyear">'+y+'</div>';
+    for(var m=0;m<12;m++){
+      var v=DATA.passengers[y][m], f=DATA.flights[y][m];
+      if(v==null){
+        s+='<div class="hcell missing" data-tip="'+esc("<b>"+y+" 年 "+(m+1)+" 月</b><br>— 未公布（缺失值，非零）")+'">—<span class="hv">未公布</span></div>';
+      }else{
+        var c=heatColor((v-mn)/(mx-mn));
+        s+='<div class="hcell" style="background:'+c.bg+';color:'+c.fg+'" data-tip="'+esc("<b>"+y+" 年 "+(m+1)+" 月</b><br>旅客 "+fmt(v)+" 人次<br>起降 "+fmt(f)+" 架次")+'"><span class="hv">'+fmt(v/1000)+'k</span></div>';
+      }
+    }
+  });
+  s+='</div>';
+  var el=document.getElementById("heatmap");el.innerHTML=s;bindTips(el);
+  document.getElementById("heatMin").textContent="低 "+fmt(mn)+" 人次";
+  document.getElementById("heatMax").textContent="高 "+fmt(mx)+" 人次";
+}
+
+/* seasonal (fixed periods) */
+function seasonalIndex(years){
+  var monthAvg=[], total=0, cnt=0;
+  for(var m=0;m<12;m++){
+    var vs=years.map(function(y){return DATA.passengers[y][m];}).filter(function(v){return v!=null;});
+    var a=vs.reduce(function(s,v){return s+v;},0)/vs.length;
+    monthAvg.push(a); total+=a; cnt++;
+  }
+  var overall=total/cnt;
+  return monthAvg.map(function(a){return {avg:a, idx:a/overall*100};});
+}
+function renderSeason(){
+  var pre=seasonalIndex([2015,2016,2017,2018,2019]);
+  var post=seasonalIndex([2023,2024,2025]);
+  var W=560,H=360,L=48,R=16,T=24,B=44,iw=W-L-R,ih=H-T-B;
+  var lo=75,hi=125;
+  var x=function(m){return L+iw*m/11;}, y=function(v){return T+ih-ih*(v-lo)/(hi-lo);};
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="每月季節性指數折線圖">';
+  [80,90,100,110,120].forEach(function(v){
+    s+='<line class="'+(v===100?"axis":"gridline")+'" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/>';
+    s+='<text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12">'+v+'</text>';
+  });
+  s+='<text x="'+L+'" y="15" font-size="12">月均指數（100＝該期月均）</text>';
+  for(var m=0;m<12;m++) s+='<text x="'+x(m)+'" y="'+(H-16)+'" text-anchor="middle" font-size="12">'+(m+1)+'月</text>';
+  function line(data,color,label){
+    var d=data.map(function(d2,m){return (m?"L":"M")+x(m).toFixed(1)+" "+y(d2.idx).toFixed(1);}).join(" ");
+    var out='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round"/>';
+    data.forEach(function(d2,m){
+      out+='<circle class="pt" cx="'+x(m)+'" cy="'+y(d2.idx)+'" r="5.5" fill="'+color+'" data-tip="'+esc("<b>"+label+"・"+(m+1)+" 月</b><br>月均指數 "+fmt1(d2.idx)+"<br>月均旅客 "+fmt(d2.avg)+" 人次")+'"/>';
+    });
+    return out;
+  }
+  s+=line(pre,"var(--teal)","2015–2019 疫情前")+line(post,"var(--orange)","2023–2025 疫情後")+'</svg>';
+  var el=document.getElementById("seasonChart");el.innerHTML=s;bindTips(el);
+}
+
+/* pandemic periods (fixed) */
+function periodMean(years){return years.reduce(function(s,y){return s+annual(y).pass;},0)/years.length;}
+function renderPeriods(){
+  var items=[
+    ["2015–2019 疫情前年均",periodMean([2015,2016,2017,2018,2019]),""],
+    ["2019 年（峰值）",annual(2019).pass,""],
+    ["2020 年",annual(2020).pass,"red"],
+    ["2021 年（谷底）",annual(2021).pass,"red"],
+    ["2022 年",annual(2022).pass,"orange"],
+    ["2023–2025 疫情後年均",periodMean([2023,2024,2025]),"gold"],
+    ["2025 年",annual(2025).pass,"gold"]
+  ];
+  var mx=Math.max.apply(null,items.map(function(i){return i[1];}));
+  document.getElementById("periodBars").innerHTML=items.map(function(i){
+    return '<div class="pbar"><div>'+i[0]+'</div><div class="track"><div class="fill '+i[2]+'" style="width:'+(i[1]/mx*100).toFixed(1)+'%"></div></div><div class="val">'+fmt(i[1])+'</div></div>';
+  }).join("");
+  var pre=periodMean([2015,2016,2017,2018,2019]), post=periodMean([2023,2024,2025]);
+  document.getElementById("periodNote").innerHTML=
+    "疫情後年均較疫情前低 <b>"+Math.abs((post/pre-1)*100).toFixed(1)+"%</b>；2021 年較 2019 年低 <b>56.7%</b>，2025 年仍較 2019 年低 <b>15.5%</b>。"+
+    "2026 年 1–10 月 "+fmt(annual(2026).pass)+" 人次，較 2025 年同期高 <b>13.5%</b>、較 2019 年同期低 <b>6.1%</b>（同期比較，未完整年度不與上圖並列）。"+
+    "每架次旅客：2015–2019 合併 72.8 人、2023–2025 合併 80.5 人。";
+}
+
+/* table */
+function renderTable(){
+  var rows=filteredYears().map(annual);
+  var s='<table><thead><tr><th>年份</th><th>旅客（人次）</th><th>起降（架次）</th><th>每架次（人）</th><th>旅客年增率</th></tr></thead><tbody>';
+  rows.slice().reverse().forEach(function(r){
+    var v=yoy(r.year);
+    s+='<tr'+(r.partial?' class="partial"':'')+'><td>'+r.year+(r.partial?'<span class="tag">1–10月未完整年度</span>':'')+'</td>'+
+      '<td>'+fmt(r.pass)+'</td><td>'+fmt(r.flights)+'</td><td>'+fmt1(r.pass/r.flights)+'</td>'+
+      '<td>'+(v==null?'—':'<span class="'+(v>=0?"pos":"neg")+'">'+pct(v)+'</span>')+'</td></tr>';
+  });
+  s+='</tbody></table><p class="foot-note">2026 年 11、12 月為缺失值「— 未公布」，未計入上表 2026 年合計；年增率「—」表示無前一年資料或未完整年度。</p>';
+  document.getElementById("annualTable").innerHTML=s;
+}
+
+function renderAll(){renderKpis();renderLine();renderBar();renderScatter();renderHeat();renderTable();}
+
+/* controls */
+var startSel=document.getElementById("startYear"), endSel=document.getElementById("endYear");
+YEARS.forEach(function(y){
+  startSel.innerHTML+='<option value="'+y+'">'+y+' 年</option>';
+  endSel.innerHTML+='<option value="'+y+'">'+y+' 年</option>';
+});
+startSel.value=state.start; endSel.value=state.end;
+function syncPresets(){
+  document.querySelectorAll(".preset").forEach(function(b){
+    b.classList.toggle("active",b.getAttribute("data-range")===state.start+"-"+state.end);
+  });
+}
+startSel.addEventListener("change",function(){
+  state.start=+startSel.value;
+  if(state.start>state.end){state.end=state.start;endSel.value=state.end;}
+  syncPresets();renderAll();
+});
+endSel.addEventListener("change",function(){
+  state.end=+endSel.value;
+  if(state.end<state.start){state.start=state.end;startSel.value=state.start;}
+  syncPresets();renderAll();
+});
+document.querySelectorAll(".preset").forEach(function(b){
+  b.addEventListener("click",function(){
+    var p=b.getAttribute("data-range").split("-");
+    state.start=+p[0];state.end=+p[1];
+    startSel.value=state.start;endSel.value=state.end;
+    syncPresets();renderAll();
+  });
+});
+document.getElementById("barPass").addEventListener("click",function(){
+  state.barMode="pass";this.classList.add("active");
+  document.getElementById("barYoy").classList.remove("active");renderBar();
+});
+document.getElementById("barYoy").addEventListener("click",function(){
+  state.barMode="yoy";this.classList.add("active");
+  document.getElementById("barPass").classList.remove("active");renderBar();
+});
+document.getElementById("dlCsv").addEventListener("click",function(){
+  var lines=["年份,月份,旅客人數(人次),起降架次(架次),備註"];
+  filteredYears().forEach(function(y){
+    for(var m=0;m<12;m++){
+      var p=DATA.passengers[y][m], f=DATA.flights[y][m];
+      lines.push(y+","+(m+1)+","+(p==null?"":p)+","+(f==null?"":f)+","+(p==null?"未公布(缺失值)":""));
+    }
+  });
+  var blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="kinmen-airport-monthly-"+state.start+"-"+state.end+".csv";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+});
+if(window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",renderHeat);
+
+renderSeason();renderPeriods();renderAll();
+</script>
+
+<button id="pwa-install" type="button" hidden style="position:fixed;right:16px;bottom:16px;z-index:50;border:0;border-radius:999px;padding:12px 18px;background:#0a5c63;color:#fff;font:700 15px 'Noto Sans TC',system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer">安裝 App</button>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+let deferredInstallPrompt = null;
+const installButton = document.getElementById('pwa-install');
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.hidden = false;
+});
+installButton.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+});
+window.addEventListener('appinstalled', () => { installButton.hidden = true; });
+</script>
+</body>
+</html>

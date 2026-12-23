@@ -1,0 +1,25 @@
+{
+  "name": "金門航空站歷年營運統計 EDA 儀表板",
+  "short_name": "金門航空站",
+  "description": "金門航空站 1999–2026 年旅客人數、起降架次、季節性與疫情前後比較互動儀表板",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef2f4",
+  "theme_color": "#0a5c63",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
