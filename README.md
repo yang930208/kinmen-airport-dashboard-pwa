@@ -1,4 +1,6 @@
-# 金門航空站歷年營運統計 EDA 儀表板
+# 金門航空站歷年營運統計與季節性趨勢分析
+
+大學資料科學期末報告成果（繁體中文互動式 PWA）。
 
 繁體中文互動式 PWA：金門航空站 1999–2026 年（民國 88–115 年）旅客人數、航班起降架次、每月季節性、疫情前後比較與架次–旅客關聯性。
 
@@ -24,3 +26,5 @@ GitHub Pages 採 branch 部署：Settings → Pages → Build and deployment →
 - `manifest.webmanifest`、`sw.js`、`icons/icon.svg`：PWA 安裝與離線快取
 - `data/data.json`：旅客與起降月資料（缺失值為 `null`）
 - `data/eda_result.json`：EDA 計算結果
+- `data/kinmen_airport_monthly_1999_2026.csv`：月資料（336 列，缺失月份數值留空）
+- `data/kinmen_airport_annual_1999_2026.csv`：年度統計（28 列）
