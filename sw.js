@@ -1,4 +1,4 @@
-const CACHE = 'kinmen-airport-dashboard-v2';
+const CACHE = 'kinmen-airport-dashboard-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './data/data.json', './data/eda_result.json', './data/kinmen_airport_monthly_1999_2026.csv', './data/kinmen_airport_annual_1999_2026.csv'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
