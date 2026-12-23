@@ -131,6 +131,10 @@ a{color:var(--teal-dark);font-weight:700}
 @media(max-width:460px){.kpis{grid-template-columns:1fr 1fr}.kpi{padding:13px 14px}}
 
 .report-subtitle{font-size:1.05rem;font-weight:700;letter-spacing:.14em;color:#9fd8d2;margin:0 0 12px!important}
+.report-meta{display:flex;flex-wrap:wrap;gap:6px 30px;max-width:820px;margin:14px 0 16px;padding:10px 0;
+  border-top:1px solid rgba(255,255,255,.28);border-bottom:1px solid rgba(255,255,255,.28);
+  color:#eef7f6;font-size:.96rem;font-weight:500;position:relative;z-index:1}
+.report-meta span{white-space:nowrap}
 .toc{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
 .toc a{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:.9rem;text-decoration:none}
 .toc a:hover{border-color:var(--teal)}
@@ -154,6 +158,11 @@ ol.q li{margin-bottom:8px}
 <header class="hero">
   <p class="report-subtitle">國立金門大學 資訊工程學系 碩士班一年級｜資料科學期末報告</p>
   <h1>金門航空站歷年營運統計與季節性趨勢分析</h1>
+  <div class="report-meta">
+    <span>報告人：楊智鈞</span>
+    <span>學號：111540703</span>
+    <span>授課教師：吳佳駿</span>
+  </div>
   <p>本報告以交通部民用航空局金門航空站官方歷年營運統計為依據，針對民國 88–115 年（1999–2026 年）旅客人數與航班起降架次進行探索式資料分析，探討歷年趨勢、每月季節性、疫情前後變化，以及起降架次與旅客人數的關聯。2026 年僅統計至 10 月，11、12 月未公布，一律以缺失值處理，不計為零。</p>
   <div class="badges">
     <span class="badge">334 個有值月份</span>
